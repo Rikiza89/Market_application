@@ -1,0 +1,33 @@
+{% extends "base.html" %}
+
+{% block title %}ログイン - Market Platform{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center mt-5">
+    <div class="col-md-5 col-lg-4">
+        <div class="card">
+            <div class="card-body p-4">
+                <h4 class="text-center mb-4"><i class="bi bi-graph-up-arrow me-2" style="color: var(--mp-accent);"></i>ログイン</h4>
+                <form method="post">
+                    {% csrf_token %}
+                    {% if form.errors %}
+                    <div class="alert alert-danger">ユーザー名またはパスワードが正しくありません。</div>
+                    {% endif %}
+                    <div class="mb-3">
+                        <label for="id_username" class="form-label">ユーザー名</label>
+                        <input type="text" name="username" id="id_username" class="form-control" autofocus required>
+                    </div>
+                    <div class="mb-3">
+                        <label for="id_password" class="form-label">パスワード</label>
+                        <input type="password" name="password" id="id_password" class="form-control" required>
+                    </div>
+                    <button type="submit" class="btn btn-accent w-100 mt-2">ログイン</button>
+                </form>
+                <p class="text-center text-muted mt-3 mb-0">
+                    アカウントをお持ちでない場合は <a href="{% url 'users:register' %}">新規登録</a>
+                </p>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

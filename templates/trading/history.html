@@ -1,0 +1,80 @@
+{% extends "base.html" %}
+{% load humanize %}
+
+{% block title %}取引履歴 - Market Platform{% endblock %}
+
+{% block content %}
+<div class="row">
+    <div class="col-12">
+        <div class="card">
+            <div class="card-header d-flex justify-content-between align-items-center">
+                <h5 class="mb-0"><i class="bi bi-clock-history me-2"></i>取引履歴</h5>
+                <div class="d-flex gap-2">
+                    <a href="?status=" class="btn btn-sm {% if not status_filter %}btn-accent{% else %}btn-outline-light{% endif %}">全て</a>
+                    {% for val, label in status_choices %}
+                    <a href="?status={{ val }}" class="btn btn-sm {% if status_filter == val %}btn-accent{% else %}btn-outline-light{% endif %}">{{ label }}</a>
+                    {% endfor %}
+                </div>
+            </div>
+            <div class="card-body p-0">
+                {% if trades %}
+                <div class="table-responsive">
+                    <table class="table table-hover mb-0">
+                        <thead>
+                            <tr>
+                                <th>日時</th>
+                                <th>銘柄</th>
+                                <th>種別</th>
+                                <th class="text-end">数量</th>
+                                <th class="text-end">約定価格</th>
+                                <th class="text-end">決済価格</th>
+                                <th class="text-end">損益</th>
+                                <th>ステータス</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for trade in trades %}
+                            <tr>
+                                <td class="small">{{ trade.created_at|date:"m/d H:i" }}</td>
+                                <td>
+                                    <a href="{% url 'markets:detail' trade.asset.symbol %}" class="text-decoration-none text-light">
+                                        {{ trade.asset.symbol }}
+                                    </a>
+                                </td>
+                                <td>
+                                    <span class="badge {% if trade.order_type == 'buy' %}badge-buy{% else %}badge-sell{% endif %}">
+                                        {{ trade.get_order_type_display }}
+                                    </span>
+                                </td>
+                                <td class="text-end">{{ trade.quantity|floatformat:2 }}</td>
+                                <td class="text-end">¥{{ trade.price|floatformat:2|intcomma }}</td>
+                                <td class="text-end">
+                                    {% if trade.close_price %}¥{{ trade.close_price|floatformat:2|intcomma }}{% else %}-{% endif %}
+                                </td>
+                                <td class="text-end">
+                                    {% if trade.pnl is not None %}
+                                    <span class="{% if trade.pnl >= 0 %}text-profit{% else %}text-loss{% endif %}">
+                                        {% if trade.pnl >= 0 %}+{% endif %}¥{{ trade.pnl|floatformat:0|intcomma }}
+                                    </span>
+                                    {% else %}-{% endif %}
+                                </td>
+                                <td>
+                                    <span class="badge {% if trade.status == 'open' %}bg-primary{% elif trade.status == 'closed' %}bg-secondary{% else %}bg-warning{% endif %}">
+                                        {{ trade.get_status_display }}
+                                    </span>
+                                </td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+                {% else %}
+                <div class="text-center text-muted py-5">
+                    <i class="bi bi-inbox fs-1 d-block mb-2"></i>取引履歴がありません
+                </div>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

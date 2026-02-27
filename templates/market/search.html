@@ -1,0 +1,81 @@
+{% extends "base.html" %}
+
+{% block title %}銘柄検索 - Market Platform{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center">
+    <div class="col-lg-8">
+        <div class="card mb-4">
+            <div class="card-body">
+                <h5 class="mb-3"><i class="bi bi-search me-2"></i>銘柄検索</h5>
+                <form method="get" class="d-flex gap-2">
+                    <input type="text" name="q" value="{{ query }}" class="form-control"
+                           placeholder="シンボルまたは企業名を入力（例: AAPL, Toyota, EURUSD=X）" autofocus>
+                    <button type="submit" class="btn btn-accent">検索</button>
+                </form>
+            </div>
+        </div>
+
+        <!-- よく使われるシンボル -->
+        {% if not query %}
+        <div class="card mb-4">
+            <div class="card-header"><h6 class="mb-0">よく使われるシンボル</h6></div>
+            <div class="card-body">
+                <div class="d-flex flex-wrap gap-2">
+                    {% for sym in "AAPL,MSFT,GOOGL,AMZN,TSLA,NVDA,META,EURUSD=X,GBPUSD=X,USDJPY=X"|make_list %}{% endfor %}
+                    {% for sym in "AAPL MSFT GOOGL AMZN TSLA NVDA META" %}
+                    <a href="{% url 'markets:detail' sym %}" class="btn btn-sm btn-outline-light">{{ sym }}</a>
+                    {% endfor %}
+                    <span class="text-muted mx-2">|</span>
+                    {% for sym in "EURUSD=X GBPUSD=X USDJPY=X" %}
+                    <a href="{% url 'markets:detail' sym %}" class="btn btn-sm btn-outline-warning">{{ sym }}</a>
+                    {% endfor %}
+                </div>
+            </div>
+        </div>
+        {% endif %}
+
+        <!-- 検索結果 -->
+        {% if results %}
+        <div class="card">
+            <div class="card-header"><h6 class="mb-0">検索結果（{{ results|length }}件）</h6></div>
+            <div class="card-body p-0">
+                <div class="table-responsive">
+                    <table class="table table-hover mb-0">
+                        <thead>
+                            <tr>
+                                <th>シンボル</th>
+                                <th>名前</th>
+                                <th>種別</th>
+                                <th>取引所</th>
+                                <th></th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for r in results %}
+                            <tr>
+                                <td class="fw-bold">{{ r.symbol }}</td>
+                                <td>{{ r.name }}</td>
+                                <td><span class="badge bg-secondary">{{ r.type }}</span></td>
+                                <td class="small text-muted">{{ r.exchange }}</td>
+                                <td class="text-end">
+                                    <a href="{% url 'markets:detail' r.symbol %}" class="btn btn-sm btn-outline-light">
+                                        <i class="bi bi-graph-up"></i> 詳細
+                                    </a>
+                                </td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+        {% elif query %}
+        <div class="text-center text-muted py-5">
+            <i class="bi bi-emoji-frown fs-1 d-block mb-2"></i>
+            「{{ query }}」に一致する銘柄が見つかりませんでした
+        </div>
+        {% endif %}
+    </div>
+</div>
+{% endblock %}

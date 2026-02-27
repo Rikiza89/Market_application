@@ -1,0 +1,86 @@
+{% extends "base.html" %}
+{% load humanize %}
+
+{% block title %}新規注文 - Market Platform{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center">
+    <div class="col-lg-6">
+        <div class="card">
+            <div class="card-header">
+                <h5 class="mb-0"><i class="bi bi-arrow-left-right me-2"></i>新規注文</h5>
+            </div>
+            <div class="card-body">
+                <!-- 残高表示 -->
+                <div class="alert alert-secondary d-flex justify-content-between align-items-center">
+                    <span>利用可能残高</span>
+                    <strong>¥{{ balance|floatformat:0|intcomma }}</strong>
+                </div>
+
+                <!-- 銘柄サマリー -->
+                {% if summary %}
+                <div class="alert alert-dark">
+                    <div class="d-flex justify-content-between">
+                        <strong>{{ summary.symbol }}</strong>
+                        <span>{{ summary.name }}</span>
+                    </div>
+                    <div class="d-flex justify-content-between mt-1">
+                        <span>現在価格</span>
+                        <strong class="{% if summary.change >= 0 %}text-profit{% else %}text-loss{% endif %}">
+                            ¥{{ summary.current_price|floatformat:2|intcomma }}
+                            ({% if summary.change_percent >= 0 %}+{% endif %}{{ summary.change_percent|floatformat:2 }}%)
+                        </strong>
+                    </div>
+                </div>
+                {% endif %}
+
+                <!-- 注文フォーム -->
+                <form method="post">
+                    {% csrf_token %}
+
+                    {% if form.non_field_errors %}
+                    <div class="alert alert-danger">
+                        {% for error in form.non_field_errors %}{{ error }}<br>{% endfor %}
+                    </div>
+                    {% endif %}
+
+                    <div class="mb-3">
+                        <label class="form-label">{{ form.symbol.label }}</label>
+                        {{ form.symbol }}
+                        {% for error in form.symbol.errors %}<div class="text-danger small">{{ error }}</div>{% endfor %}
+                    </div>
+
+                    <div class="row mb-3">
+                        <div class="col-6">
+                            <label class="form-label">{{ form.order_type.label }}</label>
+                            {{ form.order_type }}
+                        </div>
+                        <div class="col-6">
+                            <label class="form-label">{{ form.quantity.label }}</label>
+                            {{ form.quantity }}
+                            {% for error in form.quantity.errors %}<div class="text-danger small">{{ error }}</div>{% endfor %}
+                        </div>
+                    </div>
+
+                    <div class="row mb-3">
+                        <div class="col-6">
+                            <label class="form-label">{{ form.stop_loss.label }}</label>
+                            {{ form.stop_loss }}
+                            {% for error in form.stop_loss.errors %}<div class="text-danger small">{{ error }}</div>{% endfor %}
+                        </div>
+                        <div class="col-6">
+                            <label class="form-label">{{ form.take_profit.label }}</label>
+                            {{ form.take_profit }}
+                            {% for error in form.take_profit.errors %}<div class="text-danger small">{{ error }}</div>{% endfor %}
+                        </div>
+                    </div>
+
+                    <button type="submit" class="btn btn-accent w-100 mt-2">
+                        <i class="bi bi-check-circle me-1"></i>注文を実行
+                    </button>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

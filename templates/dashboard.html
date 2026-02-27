@@ -1,0 +1,179 @@
+{% extends "base.html" %}
+{% load humanize %}
+
+{% block title %}ダッシュボード - Market Platform{% endblock %}
+
+{% block content %}
+<div class="row g-3 mb-4">
+    <!-- 総資産 -->
+    <div class="col-md-3">
+        <div class="card stat-card h-100">
+            <div class="card-body text-center">
+                <small class="text-muted">総資産</small>
+                <h4 class="mb-0 mt-1">¥{{ total_equity|floatformat:0|intcomma }}</h4>
+            </div>
+        </div>
+    </div>
+    <!-- 現金残高 -->
+    <div class="col-md-3">
+        <div class="card stat-card h-100">
+            <div class="card-body text-center">
+                <small class="text-muted">現金残高</small>
+                <h4 class="mb-0 mt-1">¥{{ profile.balance|floatformat:0|intcomma }}</h4>
+            </div>
+        </div>
+    </div>
+    <!-- 含み損益 -->
+    <div class="col-md-3">
+        <div class="card stat-card h-100">
+            <div class="card-body text-center">
+                <small class="text-muted">含み損益</small>
+                <h4 class="mb-0 mt-1 {% if total_unrealized_pnl >= 0 %}text-profit{% else %}text-loss{% endif %}">
+                    {% if total_unrealized_pnl >= 0 %}+{% endif %}¥{{ total_unrealized_pnl|floatformat:0|intcomma }}
+                </h4>
+            </div>
+        </div>
+    </div>
+    <!-- 実現損益 -->
+    <div class="col-md-3">
+        <div class="card stat-card h-100">
+            <div class="card-body text-center">
+                <small class="text-muted">実現損益</small>
+                <h4 class="mb-0 mt-1 {% if realized_pnl >= 0 %}text-profit{% else %}text-loss{% endif %}">
+                    {% if realized_pnl >= 0 %}+{% endif %}¥{{ realized_pnl|floatformat:0|intcomma }}
+                </h4>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="row g-3">
+    <!-- ポジション一覧 -->
+    <div class="col-lg-7">
+        <div class="card">
+            <div class="card-header d-flex justify-content-between align-items-center">
+                <h6 class="mb-0"><i class="bi bi-briefcase me-2"></i>保有ポジション</h6>
+                <a href="{% url 'portfolio:overview' %}" class="btn btn-sm btn-outline-light">詳細</a>
+            </div>
+            <div class="card-body p-0">
+                {% if positions %}
+                <div class="table-responsive">
+                    <table class="table table-hover mb-0">
+                        <thead>
+                            <tr>
+                                <th>銘柄</th>
+                                <th class="text-end">数量</th>
+                                <th class="text-end">現在価格</th>
+                                <th class="text-end">含み損益</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for item in positions %}
+                            <tr>
+                                <td>
+                                    <a href="{% url 'markets:detail' item.position.asset.symbol %}" class="text-decoration-none text-light">
+                                        {{ item.position.asset.symbol }}
+                                    </a>
+                                </td>
+                                <td class="text-end">{{ item.position.quantity|floatformat:2 }}</td>
+                                <td class="text-end">¥{{ item.current_price|floatformat:2|intcomma }}</td>
+                                <td class="text-end {% if item.unrealized_pnl >= 0 %}text-profit{% else %}text-loss{% endif %}">
+                                    {% if item.unrealized_pnl >= 0 %}+{% endif %}¥{{ item.unrealized_pnl|floatformat:0|intcomma }}
+                                </td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+                {% else %}
+                <div class="text-center text-muted py-4">
+                    <i class="bi bi-inbox fs-1 d-block mb-2"></i>
+                    ポジションがありません。<a href="{% url 'markets:search' %}">銘柄を検索</a>して取引を開始しましょう。
+                </div>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+
+    <!-- 直近取引 -->
+    <div class="col-lg-5">
+        <div class="card">
+            <div class="card-header d-flex justify-content-between align-items-center">
+                <h6 class="mb-0"><i class="bi bi-clock-history me-2"></i>直近の取引</h6>
+                <a href="{% url 'trading:history' %}" class="btn btn-sm btn-outline-light">履歴</a>
+            </div>
+            <div class="card-body p-0">
+                {% if recent_trades %}
+                <div class="table-responsive">
+                    <table class="table table-hover mb-0">
+                        <thead>
+                            <tr>
+                                <th>銘柄</th>
+                                <th>種別</th>
+                                <th class="text-end">数量</th>
+                                <th class="text-end">価格</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for trade in recent_trades %}
+                            <tr>
+                                <td>{{ trade.asset.symbol }}</td>
+                                <td>
+                                    <span class="badge {% if trade.order_type == 'buy' %}badge-buy{% else %}badge-sell{% endif %}">
+                                        {{ trade.get_order_type_display }}
+                                    </span>
+                                </td>
+                                <td class="text-end">{{ trade.quantity|floatformat:2 }}</td>
+                                <td class="text-end">¥{{ trade.price|floatformat:2|intcomma }}</td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+                {% else %}
+                <div class="text-center text-muted py-4">
+                    <i class="bi bi-arrow-left-right fs-1 d-block mb-2"></i>
+                    取引履歴がありません
+                </div>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- クイックアクション -->
+<div class="row g-3 mt-2">
+    <div class="col-md-3">
+        <a href="{% url 'markets:search' %}" class="card stat-card text-decoration-none h-100">
+            <div class="card-body text-center">
+                <i class="bi bi-search fs-3 text-info d-block mb-2"></i>
+                <span class="text-light">銘柄検索</span>
+            </div>
+        </a>
+    </div>
+    <div class="col-md-3">
+        <a href="{% url 'trading:create' %}" class="card stat-card text-decoration-none h-100">
+            <div class="card-body text-center">
+                <i class="bi bi-arrow-left-right fs-3 text-info d-block mb-2"></i>
+                <span class="text-light">新規注文</span>
+            </div>
+        </a>
+    </div>
+    <div class="col-md-3">
+        <a href="{% url 'analysis:indicators' %}" class="card stat-card text-decoration-none h-100">
+            <div class="card-body text-center">
+                <i class="bi bi-bar-chart-line fs-3 text-info d-block mb-2"></i>
+                <span class="text-light">テクニカル分析</span>
+            </div>
+        </a>
+    </div>
+    <div class="col-md-3">
+        <a href="{% url 'backtesting:run' %}" class="card stat-card text-decoration-none h-100">
+            <div class="card-body text-center">
+                <i class="bi bi-clock-history fs-3 text-info d-block mb-2"></i>
+                <span class="text-light">バックテスト</span>
+            </div>
+        </a>
+    </div>
+</div>
+{% endblock %}

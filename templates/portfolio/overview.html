@@ -1,0 +1,160 @@
+{% extends "base.html" %}
+{% load humanize %}
+
+{% block title %}ポートフォリオ - Market Platform{% endblock %}
+
+{% block content %}
+<!-- サマリーカード -->
+<div class="row g-3 mb-4">
+    <div class="col-md-3">
+        <div class="card stat-card h-100">
+            <div class="card-body text-center">
+                <small class="text-muted">総資産</small>
+                <h4 class="mb-0 mt-1">¥{{ total_equity|floatformat:0|intcomma }}</h4>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="card stat-card h-100">
+            <div class="card-body text-center">
+                <small class="text-muted">現金残高</small>
+                <h4 class="mb-0 mt-1">¥{{ profile.balance|floatformat:0|intcomma }}</h4>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="card stat-card h-100">
+            <div class="card-body text-center">
+                <small class="text-muted">含み損益</small>
+                <h4 class="mb-0 mt-1 {% if total_unrealized >= 0 %}text-profit{% else %}text-loss{% endif %}">
+                    {% if total_unrealized >= 0 %}+{% endif %}¥{{ total_unrealized|floatformat:0|intcomma }}
+                </h4>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="card stat-card h-100">
+            <div class="card-body text-center">
+                <small class="text-muted">実現損益</small>
+                <h4 class="mb-0 mt-1 {% if realized_pnl >= 0 %}text-profit{% else %}text-loss{% endif %}">
+                    {% if realized_pnl >= 0 %}+{% endif %}¥{{ realized_pnl|floatformat:0|intcomma }}
+                </h4>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="row g-3">
+    <!-- 保有ポジション -->
+    <div class="col-lg-8">
+        <div class="card">
+            <div class="card-header"><h6 class="mb-0"><i class="bi bi-briefcase me-2"></i>保有ポジション</h6></div>
+            <div class="card-body p-0">
+                {% if positions %}
+                <div class="table-responsive">
+                    <table class="table table-hover mb-0">
+                        <thead>
+                            <tr>
+                                <th>銘柄</th>
+                                <th class="text-end">数量</th>
+                                <th class="text-end">平均取得価格</th>
+                                <th class="text-end">現在価格</th>
+                                <th class="text-end">時価評価額</th>
+                                <th class="text-end">含み損益</th>
+                                <th class="text-end">損益率</th>
+                                <th></th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for item in positions %}
+                            <tr>
+                                <td>
+                                    <a href="{% url 'markets:detail' item.position.asset.symbol %}" class="text-decoration-none text-light fw-bold">
+                                        {{ item.position.asset.symbol }}
+                                    </a>
+                                    <br><small class="text-muted">{{ item.position.asset.get_asset_type_display }}</small>
+                                </td>
+                                <td class="text-end">{{ item.position.quantity|floatformat:2 }}</td>
+                                <td class="text-end">¥{{ item.position.avg_price|floatformat:2|intcomma }}</td>
+                                <td class="text-end">¥{{ item.current_price|floatformat:2|intcomma }}</td>
+                                <td class="text-end">¥{{ item.market_value|floatformat:0|intcomma }}</td>
+                                <td class="text-end {% if item.unrealized_pnl >= 0 %}text-profit{% else %}text-loss{% endif %}">
+                                    {% if item.unrealized_pnl >= 0 %}+{% endif %}¥{{ item.unrealized_pnl|floatformat:0|intcomma }}
+                                </td>
+                                <td class="text-end {% if item.pnl_pct >= 0 %}text-profit{% else %}text-loss{% endif %}">
+                                    {% if item.pnl_pct >= 0 %}+{% endif %}{{ item.pnl_pct|floatformat:2 }}%
+                                </td>
+                                <td class="text-end">
+                                    <a href="{% url 'trading:create' %}?symbol={{ item.position.asset.symbol }}" class="btn btn-sm btn-outline-light">
+                                        売却
+                                    </a>
+                                </td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+                {% else %}
+                <div class="text-center text-muted py-5">
+                    <i class="bi bi-inbox fs-1 d-block mb-2"></i>
+                    ポジションがありません。<a href="{% url 'markets:search' %}">銘柄を検索</a>して取引を開始しましょう。
+                </div>
+                {% endif %}
+            </div>
+        </div>
+
+        <!-- クローズ済み取引 -->
+        {% if closed_trades %}
+        <div class="card mt-3">
+            <div class="card-header">
+                <h6 class="mb-0"><i class="bi bi-check-circle me-2"></i>直近のクローズ済み取引</h6>
+            </div>
+            <div class="card-body p-0">
+                <div class="table-responsive">
+                    <table class="table table-hover mb-0">
+                        <thead>
+                            <tr>
+                                <th>銘柄</th>
+                                <th class="text-end">数量</th>
+                                <th class="text-end">約定価格</th>
+                                <th class="text-end">決済価格</th>
+                                <th class="text-end">損益</th>
+                                <th>決済日</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for trade in closed_trades %}
+                            <tr>
+                                <td>{{ trade.asset.symbol }}</td>
+                                <td class="text-end">{{ trade.quantity|floatformat:2 }}</td>
+                                <td class="text-end">¥{{ trade.price|floatformat:2|intcomma }}</td>
+                                <td class="text-end">¥{{ trade.close_price|floatformat:2|intcomma }}</td>
+                                <td class="text-end {% if trade.pnl >= 0 %}text-profit{% else %}text-loss{% endif %}">
+                                    {% if trade.pnl >= 0 %}+{% endif %}¥{{ trade.pnl|floatformat:0|intcomma }}
+                                </td>
+                                <td class="small">{{ trade.closed_at|date:"m/d H:i" }}</td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+        {% endif %}
+    </div>
+
+    <!-- 資産配分円グラフ -->
+    <div class="col-lg-4">
+        <div class="card">
+            <div class="card-header"><h6 class="mb-0"><i class="bi bi-pie-chart me-2"></i>資産配分</h6></div>
+            <div class="card-body p-1">
+                {% if pie_chart_html %}
+                    {{ pie_chart_html|safe }}
+                {% else %}
+                    <div class="text-center text-muted py-5">データなし</div>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

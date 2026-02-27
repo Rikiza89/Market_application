@@ -1,0 +1,151 @@
+{% extends "base.html" %}
+{% load humanize %}
+
+{% block title %}バックテスト結果 - Market Platform{% endblock %}
+
+{% block content %}
+<!-- ヘッダー -->
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <h5 class="mb-0">
+        <i class="bi bi-clock-history me-2"></i>バックテスト結果: {{ result.symbol }}
+        <span class="badge bg-secondary ms-2">{{ strategy_label }}</span>
+    </h5>
+    <a href="{% url 'backtesting:run' %}" class="btn btn-outline-light btn-sm">新規テスト</a>
+</div>
+
+<!-- パフォーマンス指標 -->
+<div class="row g-3 mb-4">
+    <div class="col-md-2">
+        <div class="card stat-card h-100">
+            <div class="card-body text-center py-2">
+                <small class="text-muted d-block">トータルリターン</small>
+                <h5 class="mb-0 {% if result.total_return_pct >= 0 %}text-profit{% else %}text-loss{% endif %}">
+                    {% if result.total_return_pct >= 0 %}+{% endif %}{{ result.total_return_pct|floatformat:2 }}%
+                </h5>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-2">
+        <div class="card stat-card h-100">
+            <div class="card-body text-center py-2">
+                <small class="text-muted d-block">最終資産</small>
+                <h5 class="mb-0">¥{{ result.final_equity|floatformat:0|intcomma }}</h5>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-2">
+        <div class="card stat-card h-100">
+            <div class="card-body text-center py-2">
+                <small class="text-muted d-block">シャープレシオ</small>
+                <h5 class="mb-0">{{ result.sharpe_ratio|floatformat:2 }}</h5>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-2">
+        <div class="card stat-card h-100">
+            <div class="card-body text-center py-2">
+                <small class="text-muted d-block">最大DD</small>
+                <h5 class="mb-0 text-loss">{{ result.max_drawdown_pct|floatformat:2 }}%</h5>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-2">
+        <div class="card stat-card h-100">
+            <div class="card-body text-center py-2">
+                <small class="text-muted d-block">勝率</small>
+                <h5 class="mb-0">{{ result.win_rate_pct|floatformat:1 }}%</h5>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-2">
+        <div class="card stat-card h-100">
+            <div class="card-body text-center py-2">
+                <small class="text-muted d-block">取引回数</small>
+                <h5 class="mb-0">{{ result.total_trades }}</h5>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- テスト情報 -->
+<div class="row g-3 mb-4">
+    <div class="col-12">
+        <div class="card">
+            <div class="card-body py-2">
+                <div class="row text-center">
+                    <div class="col"><small class="text-muted d-block">期間</small>{{ result.start_date|truncatechars:10 }} 〜 {{ result.end_date|truncatechars:10 }}</div>
+                    <div class="col"><small class="text-muted d-block">初期資金</small>¥{{ result.initial_capital|floatformat:0|intcomma }}</div>
+                    <div class="col"><small class="text-muted d-block">プロフィットファクター</small>{{ result.profit_factor|floatformat:2 }}</div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- エクイティカーブ -->
+{% if equity_chart_html %}
+<div class="row g-3 mb-4">
+    <div class="col-12">
+        <div class="card">
+            <div class="card-header"><h6 class="mb-0">エクイティカーブ</h6></div>
+            <div class="card-body p-1">
+                {{ equity_chart_html|safe }}
+            </div>
+        </div>
+    </div>
+</div>
+{% endif %}
+
+<!-- 個別取引一覧 -->
+{% if result.trades %}
+<div class="row">
+    <div class="col-12">
+        <div class="card">
+            <div class="card-header"><h6 class="mb-0">取引一覧（{{ result.trades|length }}件）</h6></div>
+            <div class="card-body p-0">
+                <div class="table-responsive" style="max-height: 400px; overflow-y: auto;">
+                    <table class="table table-hover table-sm mb-0">
+                        <thead class="sticky-top" style="background: var(--mp-card);">
+                            <tr>
+                                <th>#</th>
+                                <th>方向</th>
+                                <th>エントリー日</th>
+                                <th>イグジット日</th>
+                                <th class="text-end">エントリー</th>
+                                <th class="text-end">イグジット</th>
+                                <th class="text-end">損益</th>
+                                <th class="text-end">損益率</th>
+                                <th class="text-end">保有日数</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for t in result.trades %}
+                            <tr>
+                                <td class="text-muted">{{ forloop.counter }}</td>
+                                <td>
+                                    <span class="badge {% if t.direction == 'Long' %}badge-buy{% else %}badge-sell{% endif %}">
+                                        {{ t.direction }}
+                                    </span>
+                                </td>
+                                <td class="small">{{ t.entry_date|truncatechars:10 }}</td>
+                                <td class="small">{{ t.exit_date|truncatechars:10 }}</td>
+                                <td class="text-end">¥{{ t.entry_price|floatformat:2|intcomma }}</td>
+                                <td class="text-end">¥{{ t.exit_price|floatformat:2|intcomma }}</td>
+                                <td class="text-end {% if t.pnl >= 0 %}text-profit{% else %}text-loss{% endif %}">
+                                    {% if t.pnl >= 0 %}+{% endif %}¥{{ t.pnl|floatformat:0|intcomma }}
+                                </td>
+                                <td class="text-end {% if t.pnl_pct >= 0 %}text-profit{% else %}text-loss{% endif %}">
+                                    {% if t.pnl_pct >= 0 %}+{% endif %}{{ t.pnl_pct|floatformat:2 }}%
+                                </td>
+                                <td class="text-end">{{ t.duration }}日</td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endif %}
+{% endblock %}

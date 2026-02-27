@@ -1,0 +1,9 @@
+"""marketsアプリケーション設定。"""
+
+from django.apps import AppConfig
+
+
+class MarketsConfig(AppConfig):
+    default_auto_field = "django.db.models.BigAutoField"
+    name = "markets"
+    verbose_name = "市場データ"

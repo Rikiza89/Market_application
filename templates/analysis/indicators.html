@@ -1,0 +1,99 @@
+{% extends "base.html" %}
+{% load humanize %}
+
+{% block title %}テクニカル分析 - Market Platform{% endblock %}
+
+{% block content %}
+<div class="row g-3">
+    <!-- 分析設定パネル -->
+    <div class="col-lg-3">
+        <div class="card">
+            <div class="card-header"><h6 class="mb-0"><i class="bi bi-bar-chart-line me-2"></i>分析設定</h6></div>
+            <div class="card-body">
+                <form method="get">
+                    <div class="mb-3">
+                        <label class="form-label">シンボル</label>
+                        <input type="text" name="symbol" value="{{ symbol }}" class="form-control"
+                               placeholder="例: AAPL, EURUSD=X" required>
+                    </div>
+
+                    <div class="mb-3">
+                        <label class="form-label">タイムフレーム</label>
+                        <select name="timeframe" class="form-select">
+                            {% for tf in timeframes %}
+                            <option value="{{ tf }}" {% if tf == timeframe %}selected{% endif %}>{{ tf }}</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+
+                    <div class="mb-3">
+                        <label class="form-label">テクニカル指標</label>
+                        {% for key, label in available_indicators.items %}
+                        <div class="form-check">
+                            <input class="form-check-input" type="checkbox" name="indicators"
+                                   value="{{ key }}" id="ind_{{ key }}"
+                                   {% if key in selected_indicators %}checked{% endif %}>
+                            <label class="form-check-label" for="ind_{{ key }}">{{ label }}</label>
+                        </div>
+                        {% endfor %}
+                    </div>
+
+                    <button type="submit" class="btn btn-accent w-100">
+                        <i class="bi bi-lightning me-1"></i>分析実行
+                    </button>
+                </form>
+            </div>
+        </div>
+
+        <!-- 銘柄情報 -->
+        {% if summary %}
+        <div class="card mt-3">
+            <div class="card-body">
+                <h6>{{ summary.symbol }} <small class="text-muted">{{ summary.name }}</small></h6>
+                <h4 class="{% if summary.change >= 0 %}text-profit{% else %}text-loss{% endif %}">
+                    ¥{{ summary.current_price|floatformat:2|intcomma }}
+                </h4>
+                <small class="{% if summary.change >= 0 %}text-profit{% else %}text-loss{% endif %}">
+                    {% if summary.change >= 0 %}+{% endif %}{{ summary.change|floatformat:2 }}
+                    ({% if summary.change_percent >= 0 %}+{% endif %}{{ summary.change_percent|floatformat:2 }}%)
+                </small>
+                <div class="mt-3 d-flex gap-2">
+                    <a href="{% url 'trading:create' %}?symbol={{ symbol }}" class="btn btn-sm btn-accent">取引</a>
+                    <a href="{% url 'markets:detail' symbol %}" class="btn btn-sm btn-outline-light">銘柄詳細</a>
+                </div>
+            </div>
+        </div>
+        {% endif %}
+    </div>
+
+    <!-- チャート表示 -->
+    <div class="col-lg-9">
+        <div class="card">
+            <div class="card-header d-flex justify-content-between align-items-center">
+                <h6 class="mb-0">
+                    {% if symbol %}{{ symbol }} - {{ timeframe }}{% else %}チャート{% endif %}
+                </h6>
+                {% if selected_indicators %}
+                <div>
+                    {% for ind in selected_indicators %}
+                    <span class="badge bg-secondary me-1">{{ ind }}</span>
+                    {% endfor %}
+                </div>
+                {% endif %}
+            </div>
+            <div class="card-body p-1">
+                {% if chart_html %}
+                    {{ chart_html|safe }}
+                {% elif symbol %}
+                    <div class="text-center text-muted py-5">チャートを読み込めませんでした</div>
+                {% else %}
+                    <div class="text-center text-muted py-5">
+                        <i class="bi bi-bar-chart-line fs-1 d-block mb-3"></i>
+                        左のパネルでシンボルと指標を選択し、「分析実行」を押してください
+                    </div>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

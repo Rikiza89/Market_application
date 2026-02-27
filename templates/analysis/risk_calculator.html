@@ -1,0 +1,131 @@
+{% extends "base.html" %}
+{% load humanize %}
+
+{% block title %}リスク管理ツール - Market Platform{% endblock %}
+
+{% block content %}
+<h5 class="mb-3"><i class="bi bi-shield-check me-2"></i>リスク管理ツール</h5>
+
+<div class="row g-3">
+    <!-- ポジションサイズ計算 -->
+    <div class="col-lg-4">
+        <div class="card h-100">
+            <div class="card-header"><h6 class="mb-0">ポジションサイズ計算</h6></div>
+            <div class="card-body">
+                <form method="post">
+                    {% csrf_token %}
+                    <input type="hidden" name="calc_type" value="position_size">
+                    <div class="mb-2">
+                        <label class="form-label small">資金</label>
+                        <div class="input-group input-group-sm">
+                            <span class="input-group-text">¥</span>
+                            <input type="number" name="ps_capital" class="form-control" value="{{ balance }}" step="1000" required>
+                        </div>
+                    </div>
+                    <div class="mb-2">
+                        <label class="form-label small">リスク率 (%)</label>
+                        <input type="number" name="ps_risk_pct" class="form-control form-control-sm" value="2" step="0.1" min="0.1" max="100" required>
+                    </div>
+                    <div class="mb-2">
+                        <label class="form-label small">エントリー価格</label>
+                        <input type="number" name="ps_entry" class="form-control form-control-sm" step="0.01" placeholder="0.00" required>
+                    </div>
+                    <div class="mb-2">
+                        <label class="form-label small">ストップロス価格</label>
+                        <input type="number" name="ps_stop_loss" class="form-control form-control-sm" step="0.01" placeholder="0.00" required>
+                    </div>
+                    <button type="submit" class="btn btn-accent btn-sm w-100 mt-2">計算</button>
+                </form>
+
+                {% if ps_result %}
+                <div class="alert alert-dark mt-3 mb-0">
+                    <table class="table table-borderless table-sm mb-0">
+                        <tr><td class="text-muted">推奨株数</td><td class="text-end fw-bold">{{ ps_result.position_size|intcomma }}</td></tr>
+                        <tr><td class="text-muted">リスク金額</td><td class="text-end">¥{{ ps_result.risk_amount|intcomma }}</td></tr>
+                        <tr><td class="text-muted">取引額</td><td class="text-end">¥{{ ps_result.total_cost|intcomma }}</td></tr>
+                        <tr><td class="text-muted">実効リスク率</td><td class="text-end">{{ ps_result.risk_pct_of_capital }}%</td></tr>
+                    </table>
+                </div>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+
+    <!-- リスク/リワード比率 -->
+    <div class="col-lg-4">
+        <div class="card h-100">
+            <div class="card-header"><h6 class="mb-0">リスク/リワード比率</h6></div>
+            <div class="card-body">
+                <form method="post">
+                    {% csrf_token %}
+                    <input type="hidden" name="calc_type" value="risk_reward">
+                    <div class="mb-2">
+                        <label class="form-label small">エントリー価格</label>
+                        <input type="number" name="rr_entry" class="form-control form-control-sm" step="0.01" placeholder="0.00" required>
+                    </div>
+                    <div class="mb-2">
+                        <label class="form-label small">ストップロス価格</label>
+                        <input type="number" name="rr_stop_loss" class="form-control form-control-sm" step="0.01" placeholder="0.00" required>
+                    </div>
+                    <div class="mb-2">
+                        <label class="form-label small">テイクプロフィット価格</label>
+                        <input type="number" name="rr_take_profit" class="form-control form-control-sm" step="0.01" placeholder="0.00" required>
+                    </div>
+                    <button type="submit" class="btn btn-accent btn-sm w-100 mt-2">計算</button>
+                </form>
+
+                {% if rr_result %}
+                <div class="alert alert-dark mt-3 mb-0">
+                    <table class="table table-borderless table-sm mb-0">
+                        <tr><td class="text-muted">リスク</td><td class="text-end text-loss">¥{{ rr_result.risk_amount|intcomma }}</td></tr>
+                        <tr><td class="text-muted">リワード</td><td class="text-end text-profit">¥{{ rr_result.reward_amount|intcomma }}</td></tr>
+                        <tr><td class="text-muted">R/R比率</td><td class="text-end fw-bold">1:{{ rr_result.risk_reward_ratio }}</td></tr>
+                        <tr><td class="text-muted">損益分岐勝率</td><td class="text-end">{{ rr_result.breakeven_win_rate }}%</td></tr>
+                    </table>
+                </div>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+
+    <!-- リスク額計算 -->
+    <div class="col-lg-4">
+        <div class="card h-100">
+            <div class="card-header"><h6 class="mb-0">リスク額計算</h6></div>
+            <div class="card-body">
+                <form method="post">
+                    {% csrf_token %}
+                    <input type="hidden" name="calc_type" value="risk_per_trade">
+                    <div class="mb-2">
+                        <label class="form-label small">資金</label>
+                        <div class="input-group input-group-sm">
+                            <span class="input-group-text">¥</span>
+                            <input type="number" name="rpt_capital" class="form-control" value="{{ balance }}" step="1000" required>
+                        </div>
+                    </div>
+                    <div class="mb-2">
+                        <label class="form-label small">1取引あたりリスク率 (%)</label>
+                        <input type="number" name="rpt_risk_pct" class="form-control form-control-sm" value="2" step="0.1" min="0.1" max="100" required>
+                    </div>
+                    <div class="mb-2">
+                        <label class="form-label small">同時ポジション数</label>
+                        <input type="number" name="rpt_positions" class="form-control form-control-sm" value="1" min="1" max="50" required>
+                    </div>
+                    <button type="submit" class="btn btn-accent btn-sm w-100 mt-2">計算</button>
+                </form>
+
+                {% if rpt_result %}
+                <div class="alert alert-dark mt-3 mb-0">
+                    <table class="table table-borderless table-sm mb-0">
+                        <tr><td class="text-muted">1取引リスク</td><td class="text-end">¥{{ rpt_result.risk_per_trade|intcomma }}</td></tr>
+                        <tr><td class="text-muted">総リスク</td><td class="text-end text-loss">¥{{ rpt_result.total_risk|intcomma }}</td></tr>
+                        <tr><td class="text-muted">総リスク率</td><td class="text-end">{{ rpt_result.total_risk_pct }}%</td></tr>
+                        <tr><td class="text-muted">残余資金</td><td class="text-end">¥{{ rpt_result.remaining_capital|intcomma }}</td></tr>
+                    </table>
+                </div>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
